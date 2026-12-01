@@ -1,5 +1,74 @@
 <x-user-layout>
-    <div x-data="{ activeMedia: null, mediaType: null, showPaymentModal: false, selectedPayment: null, paymentStep: 1, showReportModal: false }">
+    <div x-data="{
+        activeMedia: null,
+        mediaType: null,
+        showPaymentModal: false,
+        selectedPayment: null,
+        paymentStep: 1,
+        showReportModal: false,
+        qrSeconds: 900,
+        qrInterval: null,
+        copiedText: null,
+        startQrTimer() {
+            if (this.qrInterval) clearInterval(this.qrInterval);
+            this.qrSeconds = 900;
+            this.qrInterval = setInterval(() => {
+                if (this.qrSeconds > 0) {
+                    this.qrSeconds--;
+                } else {
+                    clearInterval(this.qrInterval);
+                    this.qrInterval = null;
+                }
+            }, 1000);
+        },
+        stopQrTimer() {
+            if (this.qrInterval) {
+                clearInterval(this.qrInterval);
+                this.qrInterval = null;
+            }
+        },
+        formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+        },
+        openPayment(method = null) {
+            this.showPaymentModal = true;
+            this.paymentStep = method ? 2 : 1;
+            this.selectedPayment = method;
+            if (method && !method.startsWith('Transfer')) {
+                this.startQrTimer();
+            }
+        },
+        closePayment() {
+            this.showPaymentModal = false;
+            this.stopQrTimer();
+            setTimeout(() => {
+                this.paymentStep = 1;
+                this.selectedPayment = null;
+            }, 300);
+        },
+        selectMethod(method) {
+            this.selectedPayment = method;
+            this.paymentStep = 2;
+            if (!method.startsWith('Transfer')) {
+                this.startQrTimer();
+            } else {
+                this.stopQrTimer();
+            }
+        },
+        backToStep1() {
+            this.paymentStep = 1;
+            this.stopQrTimer();
+        },
+        copyRekening(text) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text);
+                this.copiedText = text;
+                setTimeout(() => { this.copiedText = null; }, 2000);
+            }
+        }
+    }">
     <x-slot name="header">
         <div class="flex items-center justify-between">
             <h2 class="font-bold text-2xl text-gray-900 leading-tight">
@@ -45,8 +114,9 @@
                     <span class="px-3 py-1 rounded-full text-xs font-bold inline-block
                         {{ $endorsement->status == 'pending' ? 'bg-yellow-100 text-yellow-700' : '' }}
                         {{ $endorsement->status == 'accepted' ? 'bg-indigo-100 text-indigo-700' : '' }}
+                        {{ $endorsement->status == 'active' ? 'bg-purple-100 text-purple-700' : '' }}
                         {{ $endorsement->status == 'rejected' ? 'bg-red-100 text-red-700' : '' }}
-                        {{ $endorsement->status == 'completed' ? 'bg-blue-100 text-blue-700' : '' }}
+                        {{ $endorsement->status == 'completed' ? 'bg-green-100 text-green-700' : '' }}
                     ">
                         {{ ucfirst($endorsement->status) }}
                     </span>
@@ -100,7 +170,8 @@
 
                 <!-- Vendor: Pay -->
                 @if($isVendor && $endorsement->status === 'accepted')
-                    <button type="button" @click="showPaymentModal = true; paymentStep = 1; selectedPayment = null" class="w-full px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors shadow-sm">
+                    <button type="button" @click="openPayment()" class="w-full px-4 py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-black rounded-xl transition-all shadow-md shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                         Lakukan Pembayaran
                     </button>
                 @endif
@@ -208,20 +279,53 @@
                                 @php
                                     $parts = explode('|', $chat->message);
                                 @endphp
-                                <div class="bg-white border-2 border-dashed border-gray-300 rounded-xl p-4 max-w-sm w-full shadow-sm">
-                                    <div class="text-center font-bold text-gray-800 border-b border-dashed border-gray-300 pb-2 mb-2">
-                                        STRUK PEMBAYARAN RESMI
+                                {{-- ─── Professional Receipt Bubble ─── --}}
+                                <div class="rounded-2xl overflow-hidden max-w-xs w-full shadow-lg" style="background: white; border: 1px solid #e2e8f0;">
+                                    {{-- Header --}}
+                                    <div style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #9333ea 100%); padding: 1rem 1.25rem; position: relative; overflow: hidden;">
+                                        <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,0.08);border-radius:50%;"></div>
+                                        <div class="flex items-center gap-2 mb-2">
+                                            <div style="width:28px;height:28px;background:rgba(255,255,255,0.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">✨</div>
+                                            <div>
+                                                <div style="font-size:0.65rem;color:rgba(255,255,255,0.7);font-weight:600;letter-spacing:0.08em;">INMATCH</div>
+                                                <div style="font-size:0.7rem;color:white;font-weight:700;letter-spacing:0.04em;">STRUK PEMBAYARAN</div>
+                                            </div>
+                                            <div class="ml-auto" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:999px;padding:0.15rem 0.5rem;font-size:0.6rem;color:white;font-weight:700;">✓ LUNAS</div>
+                                        </div>
+                                        <div style="font-size:1.3rem;font-weight:800;color:white;letter-spacing:-0.01em;">Rp {{ number_format($parts[3] ?? 0, 0, ',', '.') }}</div>
                                     </div>
-                                    <div class="text-xs text-gray-600 space-y-1">
-                                        <div class="flex justify-between"><span>No. Transaksi</span><span class="font-bold">{{ $parts[1] ?? '-' }}</span></div>
-                                        <div class="flex justify-between"><span>Project</span><span>{{ Str::limit($parts[2] ?? '-', 20) }}</span></div>
-                                        <div class="flex justify-between font-bold text-indigo-700 mt-1"><span>Total Bayar</span><span>Rp {{ number_format($parts[3] ?? 0, 0, ',', '.') }}</span></div>
-                                        <div class="flex justify-between"><span>Metode</span><span class="font-bold uppercase">{{ $parts[4] ?? '-' }}</span></div>
-                                        <div class="flex justify-between text-green-600 font-bold"><span>Status</span><span>LUNAS / BERHASIL</span></div>
+
+                                    {{-- Body --}}
+                                    <div style="padding: 0.9rem 1.1rem; background:#fafafa;">
+                                        <div style="display:flex;flex-direction:column;gap:0.45rem;">
+                                            <div class="flex items-center justify-between">
+                                                <span style="font-size:0.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">No. Transaksi</span>
+                                                <span style="font-size:0.7rem;color:#4f46e5;font-weight:700;font-family:monospace;">{{ $parts[1] ?? '-' }}</span>
+                                            </div>
+                                            <div style="border-top:1px dashed #e2e8f0;"></div>
+                                            <div class="flex items-center justify-between">
+                                                <span style="font-size:0.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Project</span>
+                                                <span style="font-size:0.7rem;color:#374151;font-weight:500;">{{ Str::limit($parts[2] ?? '-', 22) }}</span>
+                                            </div>
+                                            <div style="border-top:1px dashed #e2e8f0;"></div>
+                                            <div class="flex items-center justify-between">
+                                                <span style="font-size:0.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Metode</span>
+                                                <span style="font-size:0.7rem;color:#059669;font-weight:700;">{{ $parts[4] ?? '-' }}</span>
+                                            </div>
+                                            <div style="border-top:1px dashed #e2e8f0;"></div>
+                                            <div class="flex items-center justify-between">
+                                                <span style="font-size:0.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Status</span>
+                                                <span style="font-size:0.65rem;background:#dcfce7;color:#15803d;font-weight:700;padding:0.15rem 0.5rem;border-radius:999px;">✓ LUNAS / BERHASIL</span>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="mt-3">
-                                        <a href="{{ route('collaborations.receipt', $endorsement->id) }}" target="_blank" class="block w-full text-center px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white text-xs font-bold rounded-lg transition-colors">
-                                            🖨️ Print Struk
+
+                                    {{-- Footer --}}
+                                    <div style="padding: 0.65rem 1.1rem; background:white; border-top: 1px solid #f1f5f9;">
+                                        <a href="{{ route('collaborations.receipt', $endorsement->id) }}" target="_blank"
+                                           style="display:flex;align-items:center;justify-content:center;gap:0.4rem;width:100%;text-align:center;padding:0.5rem 0;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:white;font-size:0.72rem;font-weight:700;border-radius:10px;text-decoration:none;transition:opacity 0.2s;"
+                                           onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                                            🖨️ &nbsp;Lihat & Cetak Struk
                                         </a>
                                     </div>
                                 </div>
@@ -327,77 +431,456 @@
         </div>
     </div>
 
-    <!-- Payment Modal -->
-    <div x-show="showPaymentModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" x-transition.opacity x-cloak>
-        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl relative" @click.stop>
-            <button @click="showPaymentModal = false; paymentStep = 1; selectedPayment = null" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-            </button>
-            
-            <h3 class="text-xl font-bold text-gray-900 mb-4" x-text="paymentStep === 1 ? 'Pilih Metode Pembayaran' : 'Selesaikan Pembayaran'"></h3>
-            
-            <!-- Step 1: Select Method -->
-            <div x-show="paymentStep === 1" class="space-y-3">
-                <template x-for="method in ['QRIS', 'GoPay', 'OVO', 'Kartu Kredit', 'Kartu Debit']">
-                    <button @click="selectedPayment = method; paymentStep = 2" class="w-full flex items-center justify-between p-4 border border-gray-200 rounded-xl hover:border-indigo-500 hover:bg-indigo-50 transition-all text-left group">
-                        <span class="font-bold text-gray-700 group-hover:text-indigo-700" x-text="method"></span>
-                        <svg class="w-5 h-5 text-gray-400 group-hover:text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                    </button>
-                </template>
+    <!-- Payment Modal (Smooth Backdrop + Modal Card) -->
+    <div x-show="showPaymentModal" class="fixed inset-0 z-50 overflow-y-auto" x-cloak>
+        <div class="min-h-full flex items-center justify-center p-4 text-center sm:p-6">
+            <!-- Smooth Backdrop -->
+            <div x-show="showPaymentModal"
+                 x-transition:enter="transition-opacity ease-out duration-300"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition-opacity ease-in duration-200"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 bg-slate-950/65 backdrop-blur-md transition-opacity"
+                 @click="closePayment()">
             </div>
-            
-            <!-- Step 2: Payment Details -->
-            <div x-show="paymentStep === 2">
-                <div class="bg-indigo-50 rounded-xl p-4 mb-6 border border-indigo-100 text-center">
-                    <p class="text-sm text-indigo-800 mb-1">Total Pembayaran</p>
-                    <p class="text-2xl font-bold text-indigo-900">Rp {{ number_format($endorsement->offered_price, 0, ',', '.') }}</p>
-                </div>
-                
-                <!-- QR Code (QRIS, GoPay, OVO) -->
-                <template x-if="['QRIS', 'GoPay', 'OVO'].includes(selectedPayment)">
-                    <div class="flex flex-col items-center">
-                        <p class="text-sm text-gray-600 mb-4 text-center">Scan QR Code di bawah menggunakan aplikasi <span class="font-bold" x-text="selectedPayment"></span> Anda.</p>
-                        <div class="p-2 bg-white border border-gray-200 shadow-sm rounded-xl mb-4">
-                            <!-- Static QR Code Placeholder -->
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=INMATCH_PAYMENT" alt="QR Code" class="w-48 h-48 rounded-lg">
-                        </div>
-                        <p class="text-xs text-gray-400 font-bold tracking-widest">INMATCH.ID</p>
-                    </div>
-                </template>
-                
-                <!-- Bank Transfer (Kredit, Debit) -->
-                <template x-if="['Kartu Kredit', 'Kartu Debit'].includes(selectedPayment)">
-                    <div class="space-y-4 text-sm">
-                        <p class="text-gray-600 text-center">Silakan transfer menggunakan <span class="font-bold" x-text="selectedPayment"></span> ke rekening berikut:</p>
-                        <div class="bg-gray-50 border border-gray-200 rounded-xl p-4">
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="text-gray-500">Bank</span>
-                                <span class="font-bold text-gray-800">BCA</span>
+
+            <!-- Modal Content Card -->
+            <div x-show="showPaymentModal"
+                 x-transition:enter="transition ease-out duration-300 transform"
+                 x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                 x-transition:leave="transition ease-in duration-200 transform"
+                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                 class="relative bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden z-10 text-left my-8 border border-gray-100"
+                 @click.stop>
+
+                <!-- Modal Header -->
+                <div class="bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600 p-6 text-white relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-44 h-44 bg-white/10 rounded-full -translate-y-16 translate-x-16 pointer-events-none blur-sm"></div>
+                    <div class="absolute bottom-0 left-0 w-36 h-36 bg-purple-500/20 rounded-full translate-y-12 -translate-x-12 pointer-events-none blur-sm"></div>
+
+                    <div class="relative z-10 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <!-- Breadcrumb steps with smooth transition -->
+                            <div class="flex items-center gap-2" x-show="paymentStep === 1">
+                                <div class="w-6 h-6 rounded-full bg-white text-indigo-600 flex items-center justify-center text-xs font-black shadow-sm">1</div>
+                                <span class="text-white font-bold text-sm tracking-wide">Metode</span>
+                                <svg class="w-4 h-4 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                <div class="w-6 h-6 rounded-full bg-white/20 text-white/70 flex items-center justify-center text-xs font-black">2</div>
+                                <span class="text-white/60 font-medium text-sm">Bayar</span>
                             </div>
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="text-gray-500">No. Rekening</span>
-                                <div class="flex items-center gap-2">
-                                    <span class="font-bold text-xl text-indigo-600 tracking-wider">8293 1102 33</span>
+                            <div class="flex items-center gap-2" x-show="paymentStep === 2">
+                                <div class="w-6 h-6 rounded-full bg-white/30 text-white flex items-center justify-center text-xs font-black cursor-pointer hover:bg-white/40 transition-colors" @click="backToStep1()">1</div>
+                                <span class="text-white/70 font-medium text-sm cursor-pointer hover:text-white transition-colors" @click="backToStep1()">Metode</span>
+                                <svg class="w-4 h-4 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                <div class="w-6 h-6 rounded-full bg-white text-indigo-600 flex items-center justify-center text-xs font-black shadow-sm">2</div>
+                                <span class="text-white font-bold text-sm tracking-wide">Bayar</span>
+                            </div>
+                        </div>
+                        <button @click="closePayment()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-all hover:rotate-90">
+                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <div class="relative z-10 mt-4">
+                        <p class="text-indigo-200 text-xs font-bold uppercase tracking-widest mb-1" x-text="paymentStep === 1 ? 'Langkah 1 dari 2' : 'Langkah 2 dari 2'"></p>
+                        <h3 class="text-2xl font-black text-white tracking-tight" x-text="paymentStep === 1 ? 'Pilih Metode Pembayaran' : 'Detail Pembayaran'"></h3>
+                    </div>
+                </div>
+
+                <!-- Amount Banner -->
+                <div class="bg-indigo-50/80 border-b border-indigo-100 px-6 py-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                        </div>
+                        <span class="text-indigo-800 font-semibold text-xs tracking-wide">Total Pembayaran</span>
+                    </div>
+                    <span class="text-indigo-950 font-black text-lg tracking-tight">Rp {{ number_format($endorsement->offered_price, 0, ',', '.') }}</span>
+                </div>
+
+                <div class="p-6">
+                    <!-- STEP 1: Select Method (Smooth Fade + Slide) -->
+                    <div x-show="paymentStep === 1"
+                         x-transition:enter="transition ease-out duration-300 transform"
+                         x-transition:enter-start="opacity-0 translate-y-2"
+                         x-transition:enter-end="opacity-100 translate-y-0">
+
+                        <!-- E-Wallet Section -->
+                        <div class="flex items-center justify-between mb-3">
+                            <p class="text-xs font-black text-gray-400 uppercase tracking-widest">Dompet Digital (E-Wallet & QRIS)</p>
+                            <span class="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-full">Proses Cepat</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5 mb-5">
+                            <!-- QRIS -->
+                            <button @click="selectMethod('QRIS')" class="flex items-center gap-3 p-3.5 border-2 border-gray-100 rounded-2xl hover:border-indigo-500 hover:bg-indigo-50/50 hover:shadow-sm transition-all duration-200 group text-left cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3V3zm1 1v5h5V4H4zm1 1h3v3H5V5zM3 14h7v7H3v-7zm1 1v5h5v-5H4zm1 1h3v3H5v-3zM14 3h7v7h-7V3zm1 1v5h5V4h-5zm1 1h3v3h-3V5zm-2 9h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2zm0 2h-2v2h2v2h2v-2h-2v-2zm0 4h2v2h-2v-2zm-6-4h2v2h-2v-2zm0 4h2v2h-2v-2zm-2-2h2v2h-2v-2z"/></svg>
+                                </div>
+                                <div>
+                                    <p class="font-black text-gray-800 text-sm group-hover:text-indigo-700">QRIS</p>
+                                    <p class="text-[10px] text-gray-400">Scan semua e-wallet</p>
+                                </div>
+                            </button>
+                            <!-- GoPay -->
+                            <button @click="selectMethod('GoPay')" class="flex items-center gap-3 p-3.5 border-2 border-gray-100 rounded-2xl hover:border-green-500 hover:bg-green-50/50 hover:shadow-sm transition-all duration-200 group text-left cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <span class="text-white font-black text-xs">Go</span>
+                                </div>
+                                <div>
+                                    <p class="font-black text-gray-800 text-sm group-hover:text-emerald-700">GoPay</p>
+                                    <p class="text-[10px] text-gray-400">Gojek e-wallet</p>
+                                </div>
+                            </button>
+                            <!-- OVO -->
+                            <button @click="selectMethod('OVO')" class="flex items-center gap-3 p-3.5 border-2 border-gray-100 rounded-2xl hover:border-purple-500 hover:bg-purple-50/50 hover:shadow-sm transition-all duration-200 group text-left cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-purple-600 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <span class="text-white font-black text-xs">OVO</span>
+                                </div>
+                                <div>
+                                    <p class="font-black text-gray-800 text-sm group-hover:text-purple-700">OVO</p>
+                                    <p class="text-[10px] text-gray-400">OVO digital wallet</p>
+                                </div>
+                            </button>
+                            <!-- Dana -->
+                            <button @click="selectMethod('DANA')" class="flex items-center gap-3 p-3.5 border-2 border-gray-100 rounded-2xl hover:border-blue-500 hover:bg-blue-50/50 hover:shadow-sm transition-all duration-200 group text-left cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-sky-500 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <span class="text-white font-black text-xs">D</span>
+                                </div>
+                                <div>
+                                    <p class="font-black text-gray-800 text-sm group-hover:text-sky-700">DANA</p>
+                                    <p class="text-[10px] text-gray-400">DANA e-wallet</p>
+                                </div>
+                            </button>
+                            <!-- ShopeePay -->
+                            <button @click="selectMethod('ShopeePay')" class="flex items-center gap-3 p-3.5 border-2 border-gray-100 rounded-2xl hover:border-orange-500 hover:bg-orange-50/50 hover:shadow-sm transition-all duration-200 group text-left cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-orange-500 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <span class="text-white font-black text-xs">SP</span>
+                                </div>
+                                <div>
+                                    <p class="font-black text-gray-800 text-sm group-hover:text-orange-700">ShopeePay</p>
+                                    <p class="text-[10px] text-gray-400">Shopee e-wallet</p>
+                                </div>
+                            </button>
+                            <!-- LinkAja -->
+                            <button @click="selectMethod('LinkAja')" class="flex items-center gap-3 p-3.5 border-2 border-gray-100 rounded-2xl hover:border-red-500 hover:bg-red-50/50 hover:shadow-sm transition-all duration-200 group text-left cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-rose-600 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <span class="text-white font-black text-[10px]">LA</span>
+                                </div>
+                                <div>
+                                    <p class="font-black text-gray-800 text-sm group-hover:text-rose-700">LinkAja</p>
+                                    <p class="text-[10px] text-gray-400">Telkomsel wallet</p>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Bank Transfer Section -->
+                        <p class="text-xs font-black text-gray-400 uppercase tracking-widest mb-3">Transfer Bank</p>
+                        <div class="space-y-2">
+                            <!-- BCA -->
+                            <button @click="selectMethod('Transfer BCA')" class="w-full flex items-center gap-4 p-3.5 border-2 border-gray-100 rounded-2xl hover:border-blue-500 hover:bg-blue-50/50 hover:shadow-sm transition-all duration-200 group text-left cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-blue-700 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <span class="text-white font-black text-xs">BCA</span>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="font-black text-gray-800 text-sm group-hover:text-blue-700">Bank BCA</p>
+                                    <p class="text-[10px] text-gray-400">Transfer ATM / KlikBCA / myBCA</p>
+                                </div>
+                                <svg class="w-4 h-4 text-gray-300 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </button>
+                            <!-- Mandiri -->
+                            <button @click="selectMethod('Transfer Mandiri')" class="w-full flex items-center gap-4 p-3.5 border-2 border-gray-100 rounded-2xl hover:border-amber-500 hover:bg-amber-50/50 hover:shadow-sm transition-all duration-200 group text-left cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <span class="text-white font-black text-[10px]">MDR</span>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="font-black text-gray-800 text-sm group-hover:text-amber-700">Bank Mandiri</p>
+                                    <p class="text-[10px] text-gray-400">Transfer ATM / Livin' by Mandiri</p>
+                                </div>
+                                <svg class="w-4 h-4 text-gray-300 group-hover:text-amber-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </button>
+                            <!-- BRI -->
+                            <button @click="selectMethod('Transfer BRI')" class="w-full flex items-center gap-4 p-3.5 border-2 border-gray-100 rounded-2xl hover:border-sky-500 hover:bg-sky-50/50 hover:shadow-sm transition-all duration-200 group text-left cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-sky-600 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <span class="text-white font-black text-xs">BRI</span>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="font-black text-gray-800 text-sm group-hover:text-sky-700">Bank BRI</p>
+                                    <p class="text-[10px] text-gray-400">Transfer ATM / BRImo</p>
+                                </div>
+                                <svg class="w-4 h-4 text-gray-300 group-hover:text-sky-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </button>
+                            <!-- BNI -->
+                            <button @click="selectMethod('Transfer BNI')" class="w-full flex items-center gap-4 p-3.5 border-2 border-gray-100 rounded-2xl hover:border-orange-500 hover:bg-orange-50/50 hover:shadow-sm transition-all duration-200 group text-left cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <span class="text-white font-black text-xs">BNI</span>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="font-black text-gray-800 text-sm group-hover:text-orange-700">Bank BNI</p>
+                                    <p class="text-[10px] text-gray-400">Transfer ATM / BNI Mobile Banking</p>
+                                </div>
+                                <svg class="w-4 h-4 text-gray-300 group-hover:text-orange-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </button>
+                        </div>
+
+                        <!-- Security badge -->
+                        <div class="mt-5 flex items-center justify-center gap-2 text-xs text-gray-400">
+                            <svg class="w-3.5 h-3.5 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                            <span>Pembayaran aman & terenkripsi oleh sistem InMatch</span>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: Payment Detail (Smooth Fade + Slide) -->
+                    <div x-show="paymentStep === 2"
+                         x-transition:enter="transition ease-out duration-300 transform"
+                         x-transition:enter-start="opacity-0 translate-y-2"
+                         x-transition:enter-end="opacity-100 translate-y-0">
+
+                        <!-- Selected Method Header -->
+                        <div class="flex items-center justify-between mb-5">
+                            <button type="button" @click="backToStep1()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold transition-colors">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                                Ganti Metode
+                            </button>
+                            <div class="flex items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-1.5 shadow-xs">
+                                <svg class="w-3.5 h-3.5 text-indigo-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                <span class="text-xs font-black text-indigo-700" x-text="selectedPayment"></span>
+                            </div>
+                        </div>
+
+                        <!-- QRIS / E-Wallet View -->
+                        <template x-if="selectedPayment && !selectedPayment.startsWith('Transfer')">
+                            <div>
+                                <!-- QR Code Box with Live Countdown -->
+                                <div class="flex flex-col items-center mb-5">
+                                    <div class="bg-gradient-to-br from-indigo-50 to-purple-50 p-4 rounded-3xl border border-indigo-100 shadow-inner mb-3 relative group">
+                                        <div class="bg-white p-3 rounded-2xl shadow-sm border border-gray-100">
+                                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=INMATCH-PAY-{{ $endorsement->id }}&color=4f46e5&bgcolor=ffffff" alt="QR Code" class="w-44 h-44 rounded-xl">
+                                        </div>
+                                    </div>
+
+                                    <!-- Live Expiration Timer -->
+                                    <div class="flex items-center gap-2 text-sm text-gray-500 mb-1.5">
+                                        <svg class="w-4 h-4 text-orange-500 animate-pulse shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
+                                        <span>QR kedaluwarsa dalam</span>
+                                        <span class="font-mono font-black px-2 py-0.5 rounded-lg text-xs tracking-wider transition-colors"
+                                              :class="qrSeconds < 60 ? 'bg-red-100 text-red-600 animate-pulse' : 'bg-orange-100 text-orange-700'"
+                                              x-text="formatTime(qrSeconds)">15:00</span>
+                                        <template x-if="qrSeconds === 0">
+                                            <button type="button" @click="startQrTimer()" class="text-xs text-indigo-600 hover:text-indigo-800 font-bold underline ml-1 cursor-pointer">
+                                                Perbarui QR
+                                            </button>
+                                        </template>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                                        <svg class="w-3.5 h-3.5 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                                        Scan dengan aplikasi <span class="font-bold text-gray-700" x-text="selectedPayment"></span>
+                                    </div>
+                                </div>
+
+                                <!-- How to pay steps -->
+                                <div class="bg-gray-50/80 rounded-2xl p-4 mb-5 border border-gray-100">
+                                    <p class="text-xs font-black text-gray-400 uppercase tracking-widest mb-3">Petunjuk Pembayaran</p>
+                                    <div class="space-y-2.5">
+                                        <div class="flex items-start gap-3">
+                                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                            <p class="text-xs text-gray-600">Buka aplikasi <span class="font-bold text-gray-800" x-text="selectedPayment"></span> di smartphone Anda</p>
+                                        </div>
+                                        <div class="flex items-start gap-3">
+                                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                            <p class="text-xs text-gray-600">Pilih menu <span class="font-bold text-gray-800">Scan QR</span> dan arahkan kamera ke kode QR di atas</p>
+                                        </div>
+                                        <div class="flex items-start gap-3">
+                                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                            <p class="text-xs text-gray-600">Pastikan nominal sesuai <span class="font-bold text-indigo-600">Rp {{ number_format($endorsement->offered_price, 0, ',', '.') }}</span> lalu selesaikan</p>
+                                        </div>
+                                        <div class="flex items-start gap-3">
+                                            <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">4</span>
+                                            <p class="text-xs text-gray-600">Setelah sukses di aplikasi, klik tombol <span class="font-bold text-emerald-700">Konfirmasi Pembayaran</span> di bawah</p>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="flex justify-between items-center">
-                                <span class="text-gray-500">Atas Nama</span>
-                                <span class="font-bold text-gray-800">INMATCH.ID</span>
-                            </div>
-                        </div>
-                    </div>
-                </template>
+                        </template>
 
-                <form action="{{ route('collaborations.pay', $endorsement->id) }}" method="POST" class="mt-6">
-                    @csrf
-                    <input type="hidden" name="payment_method" :value="selectedPayment">
-                    <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors shadow-sm">
-                        Verifikasi Pembayaran
-                    </button>
-                    <button type="button" @click="paymentStep = 1" class="w-full py-3 mt-2 text-gray-500 hover:text-gray-700 font-bold text-sm">
-                        Ganti Metode
-                    </button>
-                </form>
+                        <!-- Bank Transfer Detail -->
+                        <template x-if="selectedPayment && selectedPayment.startsWith('Transfer')">
+                            <div class="mb-5">
+                                <!-- BCA detail -->
+                                <template x-if="selectedPayment === 'Transfer BCA'">
+                                    <div class="bg-blue-50/80 border-2 border-blue-200 rounded-2xl p-4 mb-4">
+                                        <div class="flex items-center gap-3 mb-4 pb-3 border-b border-blue-200">
+                                            <div class="w-10 h-10 rounded-xl bg-blue-700 flex items-center justify-center shadow-sm">
+                                                <span class="text-white font-black text-xs">BCA</span>
+                                            </div>
+                                            <div>
+                                                <p class="font-black text-blue-900">Bank Central Asia (BCA)</p>
+                                                <p class="text-xs text-blue-600">Rekening Resmi InMatch Escrow</p>
+                                            </div>
+                                        </div>
+                                        <div class="space-y-2.5 text-sm">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-gray-500 text-xs font-semibold">No. Rekening</span>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="font-black text-blue-800 tracking-wider font-mono text-base">8293 1102 33</span>
+                                                    <button type="button" @click="copyRekening('8293 1102 33')" class="px-2 py-0.5 rounded-lg text-xs font-bold transition-all" :class="copiedText === '8293 1102 33' ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white hover:bg-blue-700'">
+                                                        <span x-text="copiedText === '8293 1102 33' ? '✓ Tersalin' : 'Salin'"></span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-gray-500 text-xs font-semibold">Atas Nama</span>
+                                                <span class="font-bold text-gray-800 text-xs">INMATCH DIGITAL KREATIF</span>
+                                            </div>
+                                            <div class="flex items-center justify-between border-t border-blue-200 pt-2.5 mt-2">
+                                                <span class="text-gray-700 font-bold text-xs">Total Transfer</span>
+                                                <span class="font-black text-blue-800 text-base">Rp {{ number_format($endorsement->offered_price, 0, ',', '.') }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- Mandiri detail -->
+                                <template x-if="selectedPayment === 'Transfer Mandiri'">
+                                    <div class="bg-amber-50/80 border-2 border-amber-200 rounded-2xl p-4 mb-4">
+                                        <div class="flex items-center gap-3 mb-4 pb-3 border-b border-amber-200">
+                                            <div class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center shadow-sm">
+                                                <span class="text-white font-black text-[10px]">MDR</span>
+                                            </div>
+                                            <div>
+                                                <p class="font-black text-amber-950">Bank Mandiri</p>
+                                                <p class="text-xs text-amber-700">Rekening Resmi InMatch Escrow</p>
+                                            </div>
+                                        </div>
+                                        <div class="space-y-2.5 text-sm">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-gray-500 text-xs font-semibold">No. Rekening</span>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="font-black text-amber-900 tracking-wider font-mono text-base">1420 0987 6543</span>
+                                                    <button type="button" @click="copyRekening('1420 0987 6543')" class="px-2 py-0.5 rounded-lg text-xs font-bold transition-all" :class="copiedText === '1420 0987 6543' ? 'bg-emerald-600 text-white' : 'bg-amber-600 text-white hover:bg-amber-700'">
+                                                        <span x-text="copiedText === '1420 0987 6543' ? '✓ Tersalin' : 'Salin'"></span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-gray-500 text-xs font-semibold">Atas Nama</span>
+                                                <span class="font-bold text-gray-800 text-xs">INMATCH DIGITAL KREATIF</span>
+                                            </div>
+                                            <div class="flex items-center justify-between border-t border-amber-200 pt-2.5 mt-2">
+                                                <span class="text-gray-700 font-bold text-xs">Total Transfer</span>
+                                                <span class="font-black text-amber-900 text-base">Rp {{ number_format($endorsement->offered_price, 0, ',', '.') }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- BRI detail -->
+                                <template x-if="selectedPayment === 'Transfer BRI'">
+                                    <div class="bg-sky-50/80 border-2 border-sky-200 rounded-2xl p-4 mb-4">
+                                        <div class="flex items-center gap-3 mb-4 pb-3 border-b border-sky-200">
+                                            <div class="w-10 h-10 rounded-xl bg-sky-600 flex items-center justify-center shadow-sm">
+                                                <span class="text-white font-black text-xs">BRI</span>
+                                            </div>
+                                            <div>
+                                                <p class="font-black text-sky-950">Bank Rakyat Indonesia (BRI)</p>
+                                                <p class="text-xs text-sky-700">Rekening Resmi InMatch Escrow</p>
+                                            </div>
+                                        </div>
+                                        <div class="space-y-2.5 text-sm">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-gray-500 text-xs font-semibold">No. Rekening</span>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="font-black text-sky-900 tracking-wider font-mono text-base">0353 0100 1234 56</span>
+                                                    <button type="button" @click="copyRekening('0353 0100 1234 56')" class="px-2 py-0.5 rounded-lg text-xs font-bold transition-all" :class="copiedText === '0353 0100 1234 56' ? 'bg-emerald-600 text-white' : 'bg-sky-600 text-white hover:bg-sky-700'">
+                                                        <span x-text="copiedText === '0353 0100 1234 56' ? '✓ Tersalin' : 'Salin'"></span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-gray-500 text-xs font-semibold">Atas Nama</span>
+                                                <span class="font-bold text-gray-800 text-xs">INMATCH DIGITAL KREATIF</span>
+                                            </div>
+                                            <div class="flex items-center justify-between border-t border-sky-200 pt-2.5 mt-2">
+                                                <span class="text-gray-700 font-bold text-xs">Total Transfer</span>
+                                                <span class="font-black text-sky-900 text-base">Rp {{ number_format($endorsement->offered_price, 0, ',', '.') }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- BNI detail -->
+                                <template x-if="selectedPayment === 'Transfer BNI'">
+                                    <div class="bg-orange-50/80 border-2 border-orange-200 rounded-2xl p-4 mb-4">
+                                        <div class="flex items-center gap-3 mb-4 pb-3 border-b border-orange-200">
+                                            <div class="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center shadow-sm">
+                                                <span class="text-white font-black text-xs">BNI</span>
+                                            </div>
+                                            <div>
+                                                <p class="font-black text-orange-950">Bank Negara Indonesia (BNI)</p>
+                                                <p class="text-xs text-orange-700">Rekening Resmi InMatch Escrow</p>
+                                            </div>
+                                        </div>
+                                        <div class="space-y-2.5 text-sm">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-gray-500 text-xs font-semibold">No. Rekening</span>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="font-black text-orange-900 tracking-wider font-mono text-base">9888 7721 3456</span>
+                                                    <button type="button" @click="copyRekening('9888 7721 3456')" class="px-2 py-0.5 rounded-lg text-xs font-bold transition-all" :class="copiedText === '9888 7721 3456' ? 'bg-emerald-600 text-white' : 'bg-orange-600 text-white hover:bg-orange-700'">
+                                                        <span x-text="copiedText === '9888 7721 3456' ? '✓ Tersalin' : 'Salin'"></span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-gray-500 text-xs font-semibold">Atas Nama</span>
+                                                <span class="font-bold text-gray-800 text-xs">INMATCH DIGITAL KREATIF</span>
+                                            </div>
+                                            <div class="flex items-center justify-between border-t border-orange-200 pt-2.5 mt-2">
+                                                <span class="text-gray-700 font-bold text-xs">Total Transfer</span>
+                                                <span class="font-black text-orange-900 text-base">Rp {{ number_format($endorsement->offered_price, 0, ',', '.') }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- How to bank transfer -->
+                                <div class="bg-gray-50/80 rounded-2xl p-4 border border-gray-100 mb-4">
+                                    <p class="text-xs font-black text-gray-400 uppercase tracking-widest mb-3">Petunjuk Transfer</p>
+                                    <div class="space-y-2.5">
+                                        <div class="flex items-start gap-3">
+                                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                            <p class="text-xs text-gray-600">Buka m-Banking atau kunjungi ATM bank Anda</p>
+                                        </div>
+                                        <div class="flex items-start gap-3">
+                                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                            <p class="text-xs text-gray-600">Salin nomor rekening tujuan di atas dan masukkan pada menu transfer</p>
+                                        </div>
+                                        <div class="flex items-start gap-3">
+                                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                            <p class="text-xs text-gray-600">Transfer tepat sebesar <span class="font-bold text-indigo-600">Rp {{ number_format($endorsement->offered_price, 0, ',', '.') }}</span></p>
+                                        </div>
+                                        <div class="flex items-start gap-3">
+                                            <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">4</span>
+                                            <p class="text-xs text-gray-600">Setelah transfer selesai, klik tombol <span class="font-bold text-emerald-700">Konfirmasi Pembayaran</span> di bawah</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Confirm payment form -->
+                        <form action="{{ route('collaborations.pay', $endorsement->id) }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="payment_method" :value="selectedPayment">
+                            <button type="submit" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-black rounded-2xl transition-all shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Konfirmasi Pembayaran Berhasil
+                            </button>
+                            <p class="text-center text-xs text-gray-400 mt-3">Dengan mengonfirmasi, dana akan diamankan oleh InMatch hingga proyek selesai.</p>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

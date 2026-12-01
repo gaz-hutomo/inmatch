@@ -26,6 +26,7 @@
                             <span class="px-3 py-1 rounded-full text-xs font-bold 
                                 {{ $endorsement->status == 'pending' ? 'bg-yellow-100 text-yellow-700' : '' }}
                                 {{ $endorsement->status == 'accepted' ? 'bg-green-100 text-green-700' : '' }}
+                                {{ $endorsement->status == 'active' ? 'bg-purple-100 text-purple-700' : '' }}
                                 {{ $endorsement->status == 'rejected' ? 'bg-red-100 text-red-700' : '' }}
                                 {{ $endorsement->status == 'completed' ? 'bg-blue-100 text-blue-700' : '' }}
                             ">

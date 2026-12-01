@@ -64,7 +64,7 @@ return new class extends Migration
         } catch (\Exception $e) {}
 
         // 6. Optimize `endorsements`
-        DB::statement("ALTER TABLE `endorsements` MODIFY COLUMN `status` ENUM('pending', 'accepted', 'rejected', 'completed') NOT NULL DEFAULT 'pending';");
+        DB::statement("ALTER TABLE `endorsements` MODIFY COLUMN `status` ENUM('pending', 'accepted', 'active', 'rejected', 'completed') NOT NULL DEFAULT 'pending';");
         DB::statement("ALTER TABLE `endorsements` MODIFY COLUMN `offered_price` DECIMAL(12, 0) NOT NULL;");
 
         // 7. Optimize `chat_messages`

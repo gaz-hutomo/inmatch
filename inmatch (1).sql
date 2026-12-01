@@ -10,6 +10,7 @@
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
+SET FOREIGN_KEY_CHECKS = 0;
 
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -227,7 +228,7 @@ CREATE TABLE `endorsements` (
   `influencer_id` bigint(20) UNSIGNED NOT NULL,
   `description` text NOT NULL,
   `offered_price` decimal(12,0) NOT NULL,
-  `status` enum('pending','accepted','rejected','completed') NOT NULL DEFAULT 'pending',
+  `status` enum('pending','accepted','active','rejected','completed') NOT NULL DEFAULT 'pending',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `vendor_completed_at` timestamp NULL DEFAULT NULL,
@@ -528,35 +529,35 @@ CREATE TABLE `profiles` (
 
 INSERT INTO `profiles` (`id`, `user_id`, `avatar`, `bio`, `city`, `latitude`, `longitude`, `min_price`, `max_price`, `primary_category_id`, `secondary_category_id`, `created_at`, `updated_at`) VALUES
 (1, 3, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-05-10 13:19:30', '2026-05-10 13:19:30'),
-(2, 4, NULL, NULL, 'Jakarta', NULL, NULL, 150000, NULL, 5, 6, '2026-05-10 13:28:24', '2026-05-10 13:32:09'),
-(3, 5, 'avatars/T7rtw4guBVFaUuAue5rbp4qHnEL7IdX08eiF9twu.jpg', 'Hola! yo soy enrique, yo soy de mexico', 'Tangerang', NULL, NULL, 100000, NULL, 5, 8, '2026-06-18 10:58:35', '2026-07-05 03:37:47'),
-(4, 6, 'avatars/UySkTFz1OYF8CwIgPuYTNPy3LIRhYsO0Ud5BVSpC.png', NULL, 'Jakarta', NULL, NULL, 200000, NULL, 6, 10, '2026-06-18 10:59:50', '2026-06-18 12:35:06'),
-(5, 7, 'avatars/GMLZU4KTMp2KsinhC3acaXnk9lr4Av8dqOsddbTH.png', 'Me review makanan adalah fashion saya', 'Depok', NULL, NULL, 200000, NULL, 3, 6, '2026-06-18 11:01:18', '2026-06-23 19:18:36'),
+(2, 4, NULL, NULL, 'Jakarta', NULL, NULL, 150000, NULL, NULL, NULL, '2026-05-10 13:28:24', '2026-05-10 13:32:09'),
+(3, 5, 'avatars/T7rtw4guBVFaUuAue5rbp4qHnEL7IdX08eiF9twu.jpg', 'Hola! yo soy enrique, yo soy de mexico', 'Tangerang', NULL, NULL, 100000, NULL, NULL, NULL, '2026-06-18 10:58:35', '2026-07-05 03:37:47'),
+(4, 6, 'avatars/UySkTFz1OYF8CwIgPuYTNPy3LIRhYsO0Ud5BVSpC.png', NULL, 'Jakarta', NULL, NULL, 200000, NULL, NULL, NULL, '2026-06-18 10:59:50', '2026-06-18 12:35:06'),
+(5, 7, 'avatars/GMLZU4KTMp2KsinhC3acaXnk9lr4Av8dqOsddbTH.png', 'Me review makanan adalah fashion saya', 'Depok', NULL, NULL, 200000, NULL, 3, NULL, '2026-06-18 11:01:18', '2026-06-23 19:18:36'),
 (6, 8, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-06-23 19:11:17', '2026-06-23 19:11:17'),
-(7, 9, NULL, 'Fashion content creator & OOTD enthusiast.', 'Jakarta', NULL, NULL, 500000, 2000000, 1, 12, '2026-07-05 03:23:37', '2026-07-05 03:23:37'),
-(8, 10, NULL, 'Mens fashion & streetwear curator.', 'Bandung', NULL, NULL, 300000, 1500000, 1, 11, '2026-07-05 03:23:38', '2026-07-05 03:23:38'),
+(7, 9, NULL, 'Fashion content creator & OOTD enthusiast.', 'Jakarta', NULL, NULL, 500000, 2000000, 1, NULL, '2026-07-05 03:23:37', '2026-07-05 03:23:37'),
+(8, 10, NULL, 'Mens fashion & streetwear curator.', 'Bandung', NULL, NULL, 300000, 1500000, 1, NULL, '2026-07-05 03:23:38', '2026-07-05 03:23:38'),
 (9, 11, NULL, 'Beauty vlogger & skincare reviewer.', 'Jakarta', NULL, NULL, 400000, 1800000, 2, 1, '2026-07-05 03:23:38', '2026-07-05 03:23:38'),
-(10, 12, NULL, 'Makeup artist & beauty tips daily.', 'Surabaya', NULL, NULL, 600000, 2500000, 2, 6, '2026-07-05 03:23:38', '2026-07-05 03:23:38'),
-(11, 13, NULL, 'Food explorer & street food hunter.', 'Yogyakarta', NULL, NULL, 200000, 1000000, 3, 5, '2026-07-05 03:23:39', '2026-07-05 03:23:39'),
-(12, 14, NULL, 'Home cooking recipes & restaurant reviews.', 'Jakarta', NULL, NULL, 350000, 1200000, 3, 12, '2026-07-05 03:23:39', '2026-07-05 03:23:39'),
-(13, 15, NULL, 'Tech reviewer & gadget unboxer.', 'Jakarta', NULL, NULL, 800000, 3000000, 4, 7, '2026-07-05 03:23:39', '2026-07-05 03:23:39'),
-(14, 16, NULL, 'Software tips & smartphone comparisons.', 'Bandung', NULL, NULL, 500000, 2000000, 4, 10, '2026-07-05 03:23:39', '2026-07-05 03:23:39'),
-(15, 17, NULL, 'Travel blogger & hidden gems explorer.', 'Bali', NULL, NULL, 700000, 3500000, 5, 3, '2026-07-05 03:23:40', '2026-07-05 03:23:40'),
-(16, 18, NULL, 'Adventure traveler & mountain hiker.', 'Malang', NULL, NULL, 400000, 2000000, 5, 6, '2026-07-05 03:23:40', '2026-07-05 03:23:40'),
-(17, 19, NULL, 'Health tips on a budget, fitness motivation.', 'Jakarta', NULL, NULL, 300000, 1500000, 6, 12, '2026-07-05 03:23:40', '2026-07-05 03:23:40'),
-(18, 20, NULL, 'Personal trainer & nutrition guide.', 'Surabaya', NULL, NULL, 600000, 2500000, 6, 2, '2026-07-05 03:23:41', '2026-07-05 03:23:41'),
-(19, 21, NULL, 'Pro gamer & mobile legends streamer.', 'Jakarta', NULL, NULL, 500000, 2000000, 7, 4, '2026-07-05 03:23:41', '2026-07-05 03:23:41'),
-(20, 22, NULL, 'Casual gamer & Valorant content.', 'Bandung', NULL, NULL, 250000, 1000000, 7, 11, '2026-07-05 03:23:41', '2026-07-05 03:23:41'),
-(21, 23, NULL, 'Parenting tips & family vlogs.', 'Semarang', NULL, NULL, 300000, 1200000, 8, 10, '2026-07-05 03:23:42', '2026-07-05 03:23:42'),
-(22, 24, NULL, 'Dad life content & kids activity ideas.', 'Jakarta', NULL, NULL, 250000, 1000000, 8, 12, '2026-07-05 03:23:42', '2026-07-05 03:23:42'),
-(23, 25, NULL, 'Financial literacy & investment tips.', 'Jakarta', NULL, NULL, 1000000, 5000000, 9, 10, '2026-07-05 03:23:42', '2026-07-05 03:23:42'),
-(24, 26, NULL, 'Entrepreneurship & side hustle ideas.', 'Surabaya', NULL, NULL, 750000, 3000000, 9, 12, '2026-07-05 03:23:42', '2026-07-05 03:23:42'),
-(25, 27, NULL, 'Education content & study motivation.', 'Yogyakarta', NULL, NULL, 200000, 800000, 10, 4, '2026-07-05 03:23:43', '2026-07-05 03:23:43'),
-(26, 28, NULL, 'Career coaching & LinkedIn tips.', 'Jakarta', NULL, NULL, 500000, 2000000, 10, 9, '2026-07-05 03:23:43', '2026-07-05 03:23:43'),
-(27, 29, NULL, 'Stand-up clips & daily comedy skits.', 'Jakarta', NULL, NULL, 400000, 2000000, 11, 12, '2026-07-05 03:23:43', '2026-07-05 03:23:43'),
-(28, 30, NULL, 'Meme queen & relatable content.', 'Bandung', NULL, NULL, 300000, 1500000, 11, 7, '2026-07-05 03:23:43', '2026-07-05 03:23:43'),
-(29, 31, NULL, 'Daily lifestyle, cafe hopping & self-care.', 'Bali', NULL, NULL, 500000, 2000000, 12, 5, '2026-07-05 03:23:44', '2026-07-05 03:23:44'),
-(30, 32, NULL, 'Minimalist living & chill vibes creator.', 'Malang', NULL, NULL, 250000, 1000000, 12, 3, '2026-07-05 03:23:44', '2026-07-05 03:23:44'),
+(10, 12, NULL, 'Makeup artist & beauty tips daily.', 'Surabaya', NULL, NULL, 600000, 2500000, 2, NULL, '2026-07-05 03:23:38', '2026-07-05 03:23:38'),
+(11, 13, NULL, 'Food explorer & street food hunter.', 'Yogyakarta', NULL, NULL, 200000, 1000000, 3, NULL, '2026-07-05 03:23:39', '2026-07-05 03:23:39'),
+(12, 14, NULL, 'Home cooking recipes & restaurant reviews.', 'Jakarta', NULL, NULL, 350000, 1200000, 3, NULL, '2026-07-05 03:23:39', '2026-07-05 03:23:39'),
+(13, 15, NULL, 'Tech reviewer & gadget unboxer.', 'Jakarta', NULL, NULL, 800000, 3000000, NULL, NULL, '2026-07-05 03:23:39', '2026-07-05 03:23:39'),
+(14, 16, NULL, 'Software tips & smartphone comparisons.', 'Bandung', NULL, NULL, 500000, 2000000, NULL, NULL, '2026-07-05 03:23:39', '2026-07-05 03:23:39'),
+(15, 17, NULL, 'Travel blogger & hidden gems explorer.', 'Bali', NULL, NULL, 700000, 3500000, NULL, 3, '2026-07-05 03:23:40', '2026-07-05 03:23:40'),
+(16, 18, NULL, 'Adventure traveler & mountain hiker.', 'Malang', NULL, NULL, 400000, 2000000, NULL, NULL, '2026-07-05 03:23:40', '2026-07-05 03:23:40'),
+(17, 19, NULL, 'Health tips on a budget, fitness motivation.', 'Jakarta', NULL, NULL, 300000, 1500000, NULL, NULL, '2026-07-05 03:23:40', '2026-07-05 03:23:40'),
+(18, 20, NULL, 'Personal trainer & nutrition guide.', 'Surabaya', NULL, NULL, 600000, 2500000, NULL, 2, '2026-07-05 03:23:41', '2026-07-05 03:23:41'),
+(19, 21, NULL, 'Pro gamer & mobile legends streamer.', 'Jakarta', NULL, NULL, 500000, 2000000, NULL, NULL, '2026-07-05 03:23:41', '2026-07-05 03:23:41'),
+(20, 22, NULL, 'Casual gamer & Valorant content.', 'Bandung', NULL, NULL, 250000, 1000000, NULL, NULL, '2026-07-05 03:23:41', '2026-07-05 03:23:41'),
+(21, 23, NULL, 'Parenting tips & family vlogs.', 'Semarang', NULL, NULL, 300000, 1200000, NULL, NULL, '2026-07-05 03:23:42', '2026-07-05 03:23:42'),
+(22, 24, NULL, 'Dad life content & kids activity ideas.', 'Jakarta', NULL, NULL, 250000, 1000000, NULL, NULL, '2026-07-05 03:23:42', '2026-07-05 03:23:42'),
+(23, 25, NULL, 'Financial literacy & investment tips.', 'Jakarta', NULL, NULL, 1000000, 5000000, NULL, NULL, '2026-07-05 03:23:42', '2026-07-05 03:23:42'),
+(24, 26, NULL, 'Entrepreneurship & side hustle ideas.', 'Surabaya', NULL, NULL, 750000, 3000000, NULL, NULL, '2026-07-05 03:23:42', '2026-07-05 03:23:42'),
+(25, 27, NULL, 'Education content & study motivation.', 'Yogyakarta', NULL, NULL, 200000, 800000, NULL, NULL, '2026-07-05 03:23:43', '2026-07-05 03:23:43'),
+(26, 28, NULL, 'Career coaching & LinkedIn tips.', 'Jakarta', NULL, NULL, 500000, 2000000, NULL, NULL, '2026-07-05 03:23:43', '2026-07-05 03:23:43'),
+(27, 29, NULL, 'Stand-up clips & daily comedy skits.', 'Jakarta', NULL, NULL, 400000, 2000000, NULL, NULL, '2026-07-05 03:23:43', '2026-07-05 03:23:43'),
+(28, 30, NULL, 'Meme queen & relatable content.', 'Bandung', NULL, NULL, 300000, 1500000, NULL, NULL, '2026-07-05 03:23:43', '2026-07-05 03:23:43'),
+(29, 31, NULL, 'Daily lifestyle, cafe hopping & self-care.', 'Bali', NULL, NULL, 500000, 2000000, NULL, NULL, '2026-07-05 03:23:44', '2026-07-05 03:23:44'),
+(30, 32, NULL, 'Minimalist living & chill vibes creator.', 'Malang', NULL, NULL, 250000, 1000000, NULL, 3, '2026-07-05 03:23:44', '2026-07-05 03:23:44'),
 (31, 33, NULL, 'Perusahaan digital mencari creative talent.', 'Jakarta', NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-06 17:30:45', '2026-11-06 17:30:45'),
 (32, 34, NULL, 'Spesialis video editing, foto editing, dan desain grafis profesional.', 'Jakarta', NULL, NULL, 250000, NULL, NULL, NULL, '2026-11-06 17:30:45', '2026-11-06 17:30:45');
 
@@ -1114,6 +1115,7 @@ ALTER TABLE `reports`
 ALTER TABLE `role_has_permissions`
   ADD CONSTRAINT `role_has_permissions_permission_id_foreign` FOREIGN KEY (`permission_id`) REFERENCES `permissions` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `role_has_permissions_role_id_foreign` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE;
+SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
